@@ -1,26 +1,14 @@
-const { json } = require("./_shared");
+const { getAvailableDays, json } = require('./lib/booking');
 
-exports.handler = async () => {
-  const now = new Date();
-  const days = [2, 4, 7].map((offset, dayIndex) => {
-    const date = new Date(now);
-    date.setDate(now.getDate() + offset);
-    const isoDate = date.toISOString().slice(0, 10);
+exports.handler = async event => {
+  if (event.httpMethod !== 'GET') {
+    return json(405, { error: 'Method not allowed' });
+  }
 
-    return {
-      date: isoDate,
-      label: date.toLocaleDateString("en", {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-      }),
-      slots: ["10:00", "14:00", "17:30"].map((time, slotIndex) => ({
-        id: `${isoDate}-${slotIndex}`,
-        time,
-        label: `${time} Europe/Bucharest`,
-      })),
-    };
-  });
-
-  return json(200, { days });
+  try {
+    return json(200, { days: await getAvailableDays() });
+  } catch (error) {
+    console.error(error);
+    return json(500, { error: 'Could not load available consultation slots.' });
+  }
 };
