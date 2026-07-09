@@ -1,0 +1,11 @@
+{
+  "name": "souline",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "netlify dev",
+    "build": "echo \"Static site - no build step\"",
+    "test": "node scripts/check-recovered-site.js"
+  },
+  "devDependencies": {}
+}
