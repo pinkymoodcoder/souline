@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <base href="/" />
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-H0GP0FM7Q7"></script>
   <script>
@@ -1597,11 +1598,11 @@
         await loadTargetAudienceFromDatabase().catch(error => console.info('Target Audience load skipped:', error));
         renderAccountState();
         renderPurposeForm();
-        try { history.replaceState(null, '', '#dashboard'); } catch (e) {}
+        try { history.replaceState(null, '', '/dashboard'); } catch (e) {}
         return true;
       } catch (error) {
         console.error(error);
-        try { history.replaceState(null, '', '#account'); } catch (e) {}
+        try { history.replaceState(null, '', '/account'); } catch (e) {}
         showAccountTab('login');
         if (loginStatus) loginStatus.textContent = error.message || 'Could not confirm your account. Please log in.';
         return true;
@@ -2161,7 +2162,7 @@
         await fetch('/.netlify/functions/welcome-brand-kit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: account.name, email: account.email, dashboardUrl: `${location.origin}${location.pathname}#dashboard` }),
+          body: JSON.stringify({ name: account.name, email: account.email, dashboardUrl: `${location.origin}/dashboard` }),
         });
       } catch (error) {
         console.info('Welcome email is not available in this preview.', error);
@@ -2500,6 +2501,23 @@
     const storyList = Object.values(projects);
     const pages = ['home', 'services', 'account', 'unlock', 'dashboard', 'portfolio', 'about', 'contact', 'story'];
     const darkSwatches = ['#231a3d', '#6451D4', '#333333', '#0B2420', '#292A33', '#8A38FF'];
+    function routeForPage(page, routeKey) {
+      const key = routeKey || page;
+      if (key && key.startsWith('story-')) return `/story/${encodeURIComponent(key.replace('story-', ''))}`;
+      return `/${pages.includes(key) ? key : page}`;
+    }
+    function pageFromPath(pathname) {
+      const path = String(pathname || '').replace(/\/+$/, '');
+      const parts = path.split('/').filter(Boolean);
+      if (!parts.length) return 'home';
+      if (parts[0] === 'story' && parts[1]) return `story-${decodeURIComponent(parts[1])}`;
+      return pages.includes(parts[0]) ? parts[0] : 'home';
+    }
+    function pageFromHash() {
+      const rawHash = location.hash.replace(/^#/, '');
+      if (!rawHash || rawHash.includes('access_token=')) return '';
+      return rawHash;
+    }
     function escapeHtml(value) {
       return String(value).replace(/[&<>"]/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[char]));
     }
@@ -2547,7 +2565,7 @@
       document.body.dataset.currentPage = page;
       document.querySelectorAll('.page').forEach(section => section.classList.toggle('active', section.id === page));
       document.querySelectorAll('[data-page]').forEach(item => item.classList.toggle('active', item.dataset.page === page));
-      try { history.replaceState(null, '', '#' + (hash || page)); } catch (e) { /* sandboxed/opaque-origin doc (e.g. about:srcdoc preview) — skip URL update */ }
+      try { history.replaceState(null, '', routeForPage(page, hash)); } catch (e) { /* sandboxed/opaque-origin doc (e.g. about:srcdoc preview) — skip URL update */ }
       if (page === 'dashboard' && window.refreshDashboard) window.refreshDashboard();
       if (openShop && window.openKitView) window.openKitView('shop');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2561,10 +2579,13 @@
         if (window.afterAuth) window.afterAuth(); else setPage('dashboard');
         return;
       }
-      const initialHash = location.hash.replace('#', '') || 'home';
-      setPage(initialHash);
+      setPage(pageFromHash() || pageFromPath(location.pathname));
     });
-    window.addEventListener('hashchange', () => setPage(location.hash.replace('#', '') || 'home'));
+    window.addEventListener('hashchange', () => {
+      const hashPage = pageFromHash();
+      if (hashPage) setPage(hashPage);
+    });
+    window.addEventListener('popstate', () => setPage(pageFromPath(location.pathname)));
 
     /* =================================================================
        SOUL KIT — purchase, entitlements, glossy dashboard, blueprint
