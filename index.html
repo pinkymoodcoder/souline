@@ -11,7 +11,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
 
-    gtag('config', 'G-H0GP0FM7Q7');
+    gtag('config', 'G-H0GP0FM7Q7', { send_page_view: false });
   </script>
   <title>Souline by Ana | Brands with Soul</title>
   <meta name="description" content="Brand strategy and visual identity for women entrepreneurs building meaningful brands with clarity, confidence, and soul." />
@@ -2518,6 +2518,18 @@
       if (!rawHash || rawHash.includes('access_token=')) return '';
       return rawHash;
     }
+    let lastTrackedPath = '';
+    function trackPageView(page, routeKey) {
+      const pagePath = routeForPage(page, routeKey);
+      if (lastTrackedPath === pagePath || typeof gtag !== 'function') return;
+      lastTrackedPath = pagePath;
+      gtag('event', 'page_view', {
+        send_to: 'G-H0GP0FM7Q7',
+        page_title: document.title,
+        page_location: `${location.origin}${pagePath}`,
+        page_path: pagePath,
+      });
+    }
     function escapeHtml(value) {
       return String(value).replace(/[&<>"]/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[char]));
     }
@@ -2566,6 +2578,7 @@
       document.querySelectorAll('.page').forEach(section => section.classList.toggle('active', section.id === page));
       document.querySelectorAll('[data-page]').forEach(item => item.classList.toggle('active', item.dataset.page === page));
       try { history.replaceState(null, '', routeForPage(page, hash)); } catch (e) { /* sandboxed/opaque-origin doc (e.g. about:srcdoc preview) — skip URL update */ }
+      trackPageView(page, hash);
       if (page === 'dashboard' && window.refreshDashboard) window.refreshDashboard();
       if (openShop && window.openKitView) window.openKitView('shop');
       window.scrollTo({ top: 0, behavior: 'smooth' });
